@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Specimen daily puzzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, confident, a little cheeky — a daily habit, not a lecture
+   IDEA: a microscope eyepiece; each wrong guess pulls the lens back to show more
+   PICTURE: a large circular lens holding the current clue, rings widening per clue
+   COLOUR and TYPE: deep navy field, white panels, burnt orange for hits; Barlow Condensed + Barlow
+   LAYOUT: one column, lens first, then guess box, then feedback rows */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b162a);--band:#0b162a;--panel:light-dark(#f2f4f8,#13223d);--ink:light-dark(#0b162a,#eef2f8);--soft:light-dark(#52607a,#9fb0cc);--line:light-dark(#d9dfea,#24365a);--hit:#e2591b;--hitInk:#fff;--miss:light-dark(#e4e8ef,#1c2d4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(40px,11vw,50px)/1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:1px;display:flex;align-items:baseline}
+.gt{background:linear-gradient(180deg,#fff 22%,#8fb2e8 50%,#e2591b 82%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ii{display:inline-block;position:relative;width:.24em;height:.74em;margin:0 .02em}
+.ii i{position:absolute;left:.055em;bottom:0;width:.13em;height:.48em;border-radius:.03em;background:linear-gradient(180deg,#a9c3ec,#e2591b 90%)}
+.ii svg{position:absolute;left:0;top:0;width:.24em;height:.24em}
+.num{color:#9fb0cc;font-size:15px}
+.hbtn{margin-left:auto;display:flex;gap:8px}
+.hbtn button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #33496f;background:transparent;color:#fff;font-weight:600}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+.modes{display:flex;gap:4px;background:var(--panel);border-radius:14px;padding:4px;margin:0 auto 14px;max-width:320px}
+.modes button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font-weight:600;color:var(--soft)}
+.modes button[aria-pressed=true]{background:var(--band);color:#fff}
+:root[data-theme=dark] .modes button[aria-pressed=true]{background:var(--hit)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .modes button[aria-pressed=true]{background:var(--hit)}}
+.lenswrap{display:grid;place-items:center;margin:4px 0 18px}
+.lens{position:relative;width:min(94vw,420px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 6px light-dark(#fff,#0b162a),0 0 0 8px light-dark(#d9dfea,#24365a),0 18px 40px rgba(11,22,42,.35);display:grid;place-items:center;overflow:hidden;background:#0b162a}
+.lens svg{position:absolute;inset:0;width:100%;height:100%}
+.lens #pupil{transform-origin:50px 50px;transform-box:view-box;animation:pupil .7s ease}
+@keyframes pupil{40%{transform:scale(.88)}100%{transform:none}}
+.clue{position:relative;width:58%;text-align:center;color:#fff}
+.clue small{display:block;color:var(--hit);font-weight:600;font-size:14px;margin-bottom:4px}
+.clue p{margin:0;font:600 clamp(15px,4vw,19px)/1.28 Barlow,sans-serif;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){.lens #pupil{animation:none}}
+.guessbtn{position:absolute;right:6px;top:6px;min-height:40px;padding:0 16px;border:0;border-radius:9px;background:var(--hit);color:#fff;font-weight:600}
+.box input{padding-right:96px!important}
+.msg{min-height:20px;margin:6px 2px 0;font-size:14px;color:var(--hit);font-weight:600}
+.clue{animation:focus .6s ease}
+@keyframes focus{from{filter:blur(6px);opacity:.2;transform:scale(1.08)}to{filter:none;opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.clue{animation:none}}
+.prev{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
+.prev li{background:var(--panel);border-radius:10px;padding:8px 12px;font-size:15px;color:var(--soft)}
+.prev b{color:var(--ink);font-weight:600;margin-right:6px}
+.box{position:relative}
+.box input{width:100%;min-height:52px;font-size:17px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.box input:focus{border-color:var(--hit);outline:none}
+.sug{position:absolute;z-index:5;left:0;right:0;top:56px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:260px;overflow:auto;display:none}
+.sug button{display:block;width:100%;text-align:left;min-height:44px;padding:0 16px;border:0;background:none}
+.sug button[aria-selected=true],.sug button:hover{background:var(--panel)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin:10px 2px 18px;color:var(--soft);font-size:14px;gap:8px;flex-wrap:wrap}
+.meta label{display:flex;align-items:center;gap:8px;min-height:44px}
+.meta input{width:20px;height:20px;accent-color:var(--hit)}
+.heads,.row{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(5,minmax(0,1fr));gap:5px}
+.heads{font-size:13px;color:var(--soft);margin-bottom:4px}
+.heads span{text-align:center}.heads span:first-child{text-align:left}
+.rows{display:grid;gap:5px}
+.row div{min-height:52px;border-radius:8px;background:var(--miss);display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.15;padding:4px}
+.row div:first-child{place-items:center start;text-align:left;font-weight:600;font-size:15px;padding-left:10px;background:var(--panel)}
+.row .y{background:var(--hit);color:var(--hitInk);font-weight:600}
+.row .arr{font-size:20px;font-weight:700}
+.row.win div:first-child{background:var(--hit);color:#fff}
+.empty{border:2px dashed var(--line);border-radius:8px;min-height:52px}
+.note{font-size:13px;color:var(--soft);margin-top:22px}
+.ov{position:fixed;inset:0;background:rgba(5,10,20,.6);display:none;place-items:center;padding:16px;z-index:20}
+.ov.on{display:grid}
+.dlg{background:var(--bg);border-radius:18px;max-width:460px;width:100%;max-height:92vh;overflow:auto;padding:22px}
+.dlg h2{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.dlg p{margin:0 0 12px}
+.card{background:var(--band);color:#fff;border-radius:14px;padding:18px;margin:12px 0}
+.card h3{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.card .ans{color:var(--hit);font-weight:600;margin-bottom:10px}
+.grid{display:grid;gap:4px;width:max-content}
+.grid div{display:flex;gap:4px}
+.grid i{width:24px;height:24px;border-radius:5px;background:#1c2d4c;display:grid;place-items:center;font-style:normal;font-size:14px}
+.grid i.y{background:var(--hit)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;margin:12px 0}
+.stats b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
+.stats span{font-size:13px;color:var(--soft)}
+.dist{display:grid;gap:4px;margin-bottom:14px}
+.dist div{display:flex;align-items:center;gap:8px;font-size:14px}
+.dist em{font-style:normal;background:var(--miss);border-radius:4px;padding:2px 8px;text-align:right;min-width:24px}
+.dist em.y{background:var(--hit);color:#fff}
+.act{display:flex;gap:8px;flex-wrap:wrap}
+.act button{min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--hit);color:#fff;font-weight:600;flex:1}
+.act button.sec{background:var(--panel);color:var(--ink)}
+.dlg ul{padding-left:20px;margin:0 0 12px}
+@media(max-width:600px){.heads,.row{grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,1fr))}.row div{font-size:11px;padding:3px 2px;overflow-wrap:anywhere}.heads{font-size:12px}.row div:first-child{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 aria-label="Specimen"><span class="gt" aria-hidden="true">SPEC</span><span class="ii" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.5" fill="#3f74ba"/><circle cx="10" cy="10" r="6.2" fill="#e2591b"/><circle cx="10" cy="10" r="4.2" fill="#05080f"/><circle cx="7" cy="6.8" r="1.5" fill="#fff" opacity=".8"/></svg><i></i></span><span class="gt" aria-hidden="true">MEN</span></h1>
+  <span class="num" id="num"></span>
+  <div class="hbtn"><button id="helpB">How to play</button><button id="statB">Stats</button><button id="ownB" hidden>Story image</button></div>
+</header>
+<main>
+  <div class="modes" id="modes" role="group" aria-label="Game mode"><button data-m="daily">Daily</button><button data-m="practice">Practice</button></div>
+  <div class="lenswrap"><div class="lens" id="lens"><svg viewBox="0 0 100 100" id="rings" aria-hidden="true"></svg><div class="clue" id="clue"></div></div></div>
+  <ul class="prev" id="prev"></ul>
+  <form class="box" id="frm" autocomplete="off">
+    <input id="inp" placeholder="Name the structure…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Your guess" role="combobox" aria-expanded="false" aria-controls="sug">
+    <button type="submit" class="guessbtn" id="gb">Guess</button>
+    <div class="sug" id="sug" role="listbox"></div>
+  </form>
+  <p class="msg" id="msg" role="status"></p>
+  <div class="meta"><span id="left"></span><label><input type="checkbox" id="hard"> Hard mode: clues only</label></div>
+  <div class="heads" id="heads"><span>Guess</span><span>System</span><span>Region</span><span>Type</span><span>Paired</span><span>Level</span></div>
+  <div class="rows" id="rows"></div>
+  <p class="note">Prototype: 30 specimens. Daily changes at local midnight; Practice deals them in random order without repeats until the deck runs out. Level arrows point toward the answer in anatomical position: ↑ superior, ↓ inferior. Clue text is placeholder content for review.</p>
+</main>
+
+<div class="ov" id="helpO"><div class="dlg">
+  <h2>How to play</h2>
+  <p>Identify today's structure in 6 guesses.</p>
+  <ul>
+    <li>You start with one vague clue. Every miss pulls the lens back and adds a sharper one.</li>
+    <li>Each guess is scored on system, region, type, and whether it's paired. Orange means it matches the answer.</li>
+    <li>Level tells you whether the answer is superior ↑ or inferior ↓ to your guess, in anatomical position.</li>
+    <li class="pr">Daily: everyone gets the same specimen, and it counts toward your day streak and shareable result.</li>
+    <li class="pr">Practice: unlimited specimens back to back, with separate stats. It never shows you today's daily answer.</li>
+    <li>Hard mode hides the scoring. Clues only. You can only switch it on before your first guess.</li>
+  </ul>
+  <div class="act"><button data-close>Got it</button></div>
+</div></div>
+
+<div class="ov" id="endO"><div class="dlg" id="endD"></div></div>
+<div class="ov" id="storyO"><div class="dlg" id="storyD"></div></div>
+
+<script>
+{
+const S=["Skeletal","Muscular","Nervous","Cardiovascular","Respiratory","Digestive","Urinary","Endocrine","Lymphatic","Reproductive"];
+const R=["Head","Neck","Thorax","Abdomen","Pelvis","Back","Upper limb","Lower limb"];
+const T=["Bone","Muscle","Organ","Nerve","Vessel","Gland"];
+// [name, system, region, type, paired(1/0), level 1 head..8 foot]
+const raw=`Femur|0|7|0|1|6
+Scapula|0|5|0|1|3
+Hyoid bone|0|1|0|0|2
+Patella|0|7|0|1|6
+Clavicle|0|2|0|1|3
+Sternum|0|2|0|0|3
+Mandible|0|0|0|0|1
+Tibia|0|7|0|1|7
+Diaphragm|1|2|1|0|3
+Deltoid|1|6|1|1|3
+Gastrocnemius|1|7|1|1|7
+Sartorius|1|7|1|1|6
+Biceps brachii|1|6|1|1|3
+Masseter|1|0|1|1|1
+Heart|3|2|2|0|3
+Liver|5|3|2|0|4
+Pancreas|5|3|5|0|4
+Spleen|8|3|2|0|4
+Kidney|6|3|2|1|4
+Appendix|5|3|2|0|4
+Thyroid gland|7|1|5|0|2
+Adrenal gland|7|3|5|1|4
+Larynx|4|1|2|0|2
+Trachea|4|1|2|0|2
+Esophagus|5|2|2|0|3
+Aorta|3|2|4|0|3
+Vagus nerve|2|1|3|1|2
+Sciatic nerve|2|7|3|1|6
+Cerebellum|2|0|2|0|1
+Ulnar nerve|2|6|3|1|4
+Humerus|0|6|0|1|3
+Radius|0|6|0|1|4
+Ulna|0|6|0|1|4
+Fibula|0|7|0|1|7
+Hip bone|0|4|0|1|5
+Sacrum|0|4|0|0|5
+Frontal bone|0|0|0|0|1
+Maxilla|0|0|0|1|1
+Atlas (C1)|0|1|0|0|2
+Rib|0|2|0|1|3
+Calcaneus|0|7|0|1|8
+Talus|0|7|0|1|8
+Trapezius|1|5|1|1|2
+Latissimus dorsi|1|5|1|1|4
+Pectoralis major|1|2|1|1|3
+Rectus abdominis|1|3|1|1|4
+Quadriceps femoris|1|7|1|1|6
+Gluteus maximus|1|4|1|1|5
+Triceps brachii|1|6|1|1|3
+Biceps femoris|1|7|1|1|6
+Sternocleidomastoid|1|1|1|1|2
+Stomach|5|3|2|0|4
+Small intestine|5|3|2|0|4
+Large intestine|5|3|2|0|4
+Gallbladder|5|3|2|0|4
+Tongue|5|0|1|0|1
+Pharynx|5|1|2|0|2
+Lung|4|2|2|1|3
+Urinary bladder|6|4|2|0|5
+Ureter|6|3|2|1|4
+Pituitary gland|7|0|5|0|1
+Thymus|8|2|2|0|3
+Palatine tonsil|8|1|2|1|2
+Ovary|9|4|5|1|5
+Uterus|9|4|2|0|5
+Testis|9|4|5|1|5
+Prostate|9|4|5|0|5
+Common carotid artery|3|1|4|1|2
+Internal jugular vein|3|1|4|1|2
+Femoral artery|3|7|4|1|6
+Inferior vena cava|3|3|4|0|4
+Pulmonary trunk|3|2|4|0|3
+Phrenic nerve|2|1|3|1|2
+Median nerve|2|6|3|1|4
+Radial nerve|2|6|3|1|3
+Femoral nerve|2|7|3|1|6
+Spinal cord|2|5|2|0|3
+Cerebrum|2|0|2|0|1
+Brainstem|2|0|2|0|1`;
+const ALL=raw.split("\n").map(l=>{const[n,s,r,t,p,v]=l.split("|");return{n,s:+s,r:+r,t:+t,p:+p,v:+v}});
+const CLUES={
+"Femur":["Its shaft bows slightly forward, with a rough ridge running down its back.","Its neck is the classic fracture site when older adults fall.","The greater and lesser trochanters sit near its upper end.","Its head sits in the acetabulum.","The longest, strongest bone in the body: the thigh bone."],
+"Scapula":["Flat and triangular, it floats on the back of the ribcage, held on almost entirely by muscle.","Laterally, its spine ends in the acromion.","Supraspinatus and infraspinatus are named for fossae on it.","Its glenoid cavity is a shallow socket for the humerus.","The shoulder blade."],
+"Hyoid bone":["It doesn't articulate with any other bone.","Muscles and ligaments hold it in place, and it anchors the tongue.","It has a body plus greater and lesser horns.","In forensics, a fracture here points to strangulation.","The U-shaped bone just above the larynx, at about C3."],
+"Patella":["It forms inside a tendon.","It's the largest sesamoid bone in the body.","It increases the leverage of the quadriceps.","Its back surface glides in the femur's trochlear groove.","The kneecap."],
+"Clavicle":["It's the first bone in the fetus to start ossifying.","It's the only long bone that lies horizontally.","Its medial end meets the manubrium and its lateral end meets the acromion.","It's one of the most frequently fractured bones, often from landing on the shoulder.","The collarbone."],
+"Sternum":["In adults it's a common site for bone marrow sampling.","It has three parts that fuse with age.","Its xiphoid process is a landmark for CPR hand placement.","The costal cartilages of the true ribs attach to its edges.","The breastbone: manubrium, body, xiphoid."],
+"Mandible":["It's the only skull bone that moves.","Its condyle sits in a fossa of the temporal bone.","The inferior alveolar nerve runs through a canal inside it.","It holds the lower teeth.","The lower jaw bone."],
+"Tibia":["Its front edge lies just under the skin, which makes it painfully easy to bang.","Its medial malleolus is the bump on the inside of the ankle.","The patellar ligament attaches to its tuberosity.","It's the leg's weight-bearing bone, medial to the fibula.","The shinbone."],
+"Diaphragm":["It's skeletal muscle, yet it works all night without a single conscious thought.","It's supplied by C3, C4 and C5, which 'keep it alive.'","The esophagus, aorta and inferior vena cava all pass through it.","It contracts and flattens when you breathe in.","The dome-shaped muscle separating the thorax from the abdomen."],
+"Deltoid":["It's named after a Greek letter.","It's a standard site for intramuscular injections such as vaccines.","The axillary nerve supplies it.","It inserts halfway down the humerus and abducts the arm.","The triangular muscle capping the shoulder."],
+"Gastrocnemius":["It crosses two joints.","Its medial and lateral heads arise from the femoral condyles.","It joins the soleus in one shared tendon.","It plantarflexes the foot, so think tiptoe.","The main calf muscle."],
+"Sartorius":["It's the longest muscle in the body.","It runs from the anterior superior iliac spine to the medial tibia.","It forms part of the pes anserinus.","It crosses the front of the thigh diagonally and helps you sit cross-legged.","Its name comes from the Latin for 'tailor.'"],
+"Biceps brachii":["It has two heads, and one of its tendons runs through the shoulder joint capsule.","The musculocutaneous nerve supplies it.","It's the forearm's strongest supinator.","Its reflex is tested in the antecubital fossa (C5–C6).","The 'make a muscle' muscle on the front of the arm."],
+"Masseter":["For its size, it's one of the strongest muscles in the body.","It's supplied by the mandibular branch of the trigeminal nerve (V3).","It runs from the zygomatic arch to the angle of the mandible.","Clench your teeth and you can feel it bulge in your cheek.","The main chewing muscle."],
+"Heart":["It has its own built-in pacemaker.","It sits in a double-layered sac.","Its apex is at roughly the 5th intercostal space, midclavicular line.","It has four chambers.","It pumps blood around the body."],
+"Liver":["It can grow back after much of it is removed.","It gets blood from two sources, one of them the portal vein.","It makes bile and most plasma proteins.","It's the largest internal organ, tucked under the right ribs.","The body's chemical factory, and the organ hit hardest by heavy drinking."],
+"Pancreas":["It's both an exocrine and an endocrine gland.","It's mostly retroperitoneal and sits behind the stomach.","Its head sits inside the C-shaped curve of the duodenum.","The islets of Langerhans are here.","It makes insulin."],
+"Spleen":["You can live without it, though you'll need extra vaccines.","It sits under ribs 9–11 on the left.","Its red pulp filters out old red cells and its white pulp is immune tissue.","It's the organ most often injured in blunt abdominal trauma.","The largest lymphatic organ."],
+"Kidney":["It's retroperitoneal, and the right one sits a bit lower than the left.","It holds about a million nephrons.","It secretes renin and erythropoietin.","The renal artery enters at its hilum and the ureter leaves there.","The bean-shaped organ that filters blood and makes urine."],
+"Appendix":["Its position varies a lot between people, and retrocecal is the most common.","It's packed with lymphoid tissue.","Pain here classically starts around the navel and then moves.","McBurney's point marks where it lies under the skin.","The worm-shaped pouch off the cecum."],
+"Thyroid gland":["It stores its hormone outside its cells, inside follicles.","An isthmus joins its two lobes.","The recurrent laryngeal nerves run right behind it.","It needs iodine to work.","The butterfly-shaped gland at the front of the neck."],
+"Adrenal gland":["Its outer and inner parts develop from different embryonic tissues.","Its cortex has three zones: glomerulosa, fasciculata and reticularis.","Its medulla releases epinephrine.","It makes cortisol and aldosterone.","It sits on top of each kidney."],
+"Larynx":["It's built from nine cartilages.","In males it forms a visible bump at puberty.","The epiglottis closes over its entrance when you swallow.","Its vocal folds vibrate to make sound.","The voice box."],
+"Trachea":["C-shaped rings of cartilage hold it open.","Its back wall is muscle, so the esophagus can bulge into it.","It's lined with ciliated epithelium that makes mucus.","At the carina it splits into two main bronchi.","The windpipe."],
+"Esophagus":["Its upper third is skeletal muscle and its lower third is smooth muscle.","It has three natural narrowings along its length.","It goes through the diaphragm at T10.","Peristalsis moves food down it in a few seconds.","The food pipe running from the pharynx to the stomach."],
+"Aorta":["Its walls stretch and recoil, which smooths out the pressure pulses.","In most people, three branches leave its arch.","It goes through the diaphragm at T12.","It leaves the left ventricle.","The largest artery in the body."],
+"Vagus nerve":["It leaves the skull through the jugular foramen.","On the left, its recurrent laryngeal branch hooks under the aortic arch.","It carries most of the parasympathetic supply to the chest and abdomen.","It's cranial nerve X.","Its name means 'wandering.'"],
+"Sciatic nerve":["It's formed from roots L4 to S3.","It usually leaves the pelvis below the piriformis.","It divides into the tibial and common fibular nerves.","When its roots are compressed, pain shoots down the back of the leg.","The largest nerve in the body."],
+"Cerebellum":["It holds over half the brain's neurons in about a tenth of its volume.","Purkinje cells live in its cortex.","It sits under the tentorium, behind the brainstem.","Damage here causes ataxia and intention tremor.","The 'little brain' that coordinates movement."],
+"Ulnar nerve":["It comes off the medial cord of the brachial plexus.","It supplies most of the hand's intrinsic muscles.","Damage to it can produce a claw hand.","It passes behind the medial epicondyle.","The 'funny bone' nerve."]};
+// ===== OWNER SETTINGS: edit these lines to change how the game runs =====
+const CONFIG={
+  practice:true,     // true = players get a Daily / Practice switch; false = daily puzzle only
+  startIn:"daily",   // mode that opens by default: "daily" or "practice" (links ending #daily or #practice override this)
+  handle:"@AnatomyAcademy101"  // shown on Story images
+};
+// Owner tools (Story image maker): open the game once with #owner at the end of the link to show them
+// on that device; open it with #owner-off to hide them again. This hides the button, it is not a lock.
+// ===========================================================================
+const ANS=ALL.slice(0,30);
+const now=new Date();
+const day=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,10,28))/864e5)+1;
+const N=Math.max(day,1);
+const DI=((N-1)*7)%30;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const blank=()=>({played:0,wins:0,streak:0,max:0,last:0,dist:[0,0,0,0,0,0]});
+let mode,A,st,stats,KEY,SKEY;
+function newPrac(hard){
+  let bag=load("spec-bag",[]).filter(i=>ANS[i]&&i!==DI);
+  if(!bag.length){bag=ANS.map((_,i)=>i).filter(i=>i!==DI);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}
+  const i=bag.pop();save("spec-bag",bag);
+  const s={i,g:[],hard,done:false};save("spec-prac",s);return s;
+}
+function setup(m){
+  mode=CONFIG.practice&&m==="practice"?"practice":"daily";
+  if(mode==="daily"){KEY="spec-"+N;st=load(KEY,{g:[],hard:false,done:false});A=ANS[DI];SKEY="spec-stats";stats=load(SKEY,blank());if(stats.last<N-1&&stats.streak&&!st.done)stats.streak=0;$("num").textContent="No. "+N}
+  else{KEY="spec-prac";st=load(KEY,null);if(!st||!ANS[st.i])st=newPrac(false);A=ANS[st.i];SKEY="spec-pstats";stats=load(SKEY,blank());$("num").textContent="Practice"}
+  $("hard").checked=st.hard;
+  document.querySelectorAll(".modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));
+  $("inp").value="";$("msg").textContent="";
+}
+function go(m){setup(m);if(CONFIG.practice){try{history.replaceState(null,"","#"+mode)}catch(e){location.hash=mode}}document.querySelectorAll(".ov.on").forEach(o=>o.classList.remove("on"));render()}
+function nextPrac(){st=newPrac(st.hard);A=ANS[st.i];$("hard").checked=st.hard;$("inp").value="";$("msg").textContent="";$("endO").classList.remove("on");render()}
+const find=n=>ALL.find(x=>x.n===n);
+const IRIS=(()=>{let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  let f="";for(let i=0;i<140;i++){const a=i/140*Math.PI*2+rnd()*.04,r1=32+rnd()*2,r2=40+rnd()*6.5,w=(Math.sin(a*3)*.6)*.6,
+    x1=50+r1*Math.cos(a),y1=50+r1*Math.sin(a),x2=50+r2*Math.cos(a+w*.08),y2=50+r2*Math.sin(a+w*.08);
+    f+=`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${i%3?"#9cc0f0":"#08142b"}" stroke-width="${(.25+rnd()*.45).toFixed(2)}" opacity="${(.25+rnd()*.4).toFixed(2)}"/>`}
+  let c="";for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,r=36.5+Math.sin(a*14)*1.1+Math.sin(a*5)*.5;c+=(i?"L":"M")+(50+r*Math.cos(a)).toFixed(2)+" "+(50+r*Math.sin(a)).toFixed(2)}
+  return `<defs><radialGradient id="ig" cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse"><stop offset=".62" stop-color="#b9471a"/><stop offset=".68" stop-color="#e2591b"/><stop offset=".73" stop-color="#5a86c4"/><stop offset=".82" stop-color="#3a69ad"/><stop offset=".92" stop-color="#22487f"/><stop offset=".97" stop-color="#0f2448"/><stop offset="1" stop-color="#050b17"/></radialGradient>
+  <radialGradient id="pg" cx="50" cy="50" r="31.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0d1424"/><stop offset=".85" stop-color="#05080f"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
+  <circle cx="50" cy="50" r="50" fill="url(#ig)"/>${f}<path d="${c}Z" fill="none" stroke="#ffb27f" stroke-width=".7" opacity=".7"/><circle cx="50" cy="50" r="49.2" fill="none" stroke="#050b17" stroke-width="2"/>`})();
+const GLINT=`<ellipse cx="29" cy="25" rx="4.2" ry="2.6" transform="rotate(-38 29 25)" fill="#fff" opacity=".6"/>`;
+function arcSVG(ci){let s="";for(let i=0;i<5;i++){const on=i<=ci,a0=(-90+i*72+4)*Math.PI/180,a1=(-90+i*72+68)*Math.PI/180,R0=48;
+  s+=`<path d="M${(50+R0*Math.cos(a0)).toFixed(2)} ${(50+R0*Math.sin(a0)).toFixed(2)}A${R0} ${R0} 0 0 1 ${(50+R0*Math.cos(a1)).toFixed(2)} ${(50+R0*Math.sin(a1)).toFixed(2)}" fill="none" stroke="${on?"#e2591b":"rgba(255,255,255,.18)"}" stroke-width="1.8" stroke-linecap="round"/>`}return s}
+function score(g){return[g.s===A.s,g.r===A.r,g.t===A.t,g.p===A.p,g.v===A.v?0:(A.v<g.v?1:-1)]}
+function render(){
+  const k=Math.min(st.g.length,4);const won=st.g.includes(A.n);
+  const ci=st.done?4:k;
+  $("clue").innerHTML=`<small>${st.done?(won?"Solved":"Answer: "+esc(A.n)):"Clue "+(ci+1)+" of 5"}</small><p>${esc(CLUES[A.n][ci])}</p>`;
+  $("clue").style.animation="none";void $("clue").offsetWidth;$("clue").style.animation="";
+  const arcs=arcSVG(ci);
+  $("rings").innerHTML=IRIS+`<g id="pupil"><circle cx="50" cy="50" r="31.5" fill="url(#pg)"/><circle cx="50" cy="50" r="31.5" fill="none" stroke="#000" stroke-width="1.2" opacity=".8"/></g>`+arcs+GLINT;
+  if(0){let arcs="";for(let i=0;i<5;i++){const on=i<=ci,a0=(-90+i*72+4)*Math.PI/180,a1=(-90+i*72+68)*Math.PI/180,R0=48;
+    arcs+=`<path d="M${50+R0*Math.cos(a0)} ${50+R0*Math.sin(a0)}A${R0} ${R0} 0 0 1 ${50+R0*Math.cos(a1)} ${50+R0*Math.sin(a1)}" fill="none" stroke="${on?"#e2591b":"rgba(255,255,255,.18)"}" stroke-width="1.8" stroke-linecap="round"/>`}
+  }
+  $("prev").innerHTML=CLUES[A.n].slice(0,ci).map((c,i)=>`<li><b>${i+1}</b>${esc(c)}</li>`).join("");
+  const left=6-st.g.length;
+  $("left").textContent=st.done?(won?`Solved in ${st.g.length}`:"Out of guesses"):`${left} guess${left===1?"":"es"} left`;
+  $("hard").disabled=st.g.length>0;
+  $("inp").disabled=st.done;$("gb").disabled=st.done;$("gb").style.opacity=st.done?.4:1;$("inp").placeholder=st.done?(mode==="daily"?"Come back tomorrow for a new specimen":"Tap Stats → Next specimen"):"Name the structure…";
+  $("heads").style.visibility=st.hard?"hidden":"visible";
+  let h="";
+  st.g.forEach(n=>{const g=find(n);const sc=score(g);const w=n===A.n;
+    if(st.hard){h+=`<div class="row${w?" win":""}"><div style="grid-column:1/-1">${esc(n)}${w?"":" ✕"}</div></div>`;return}
+    const lv=sc[4]===0?`<div class="y">Same</div>`:`<div class="arr" aria-label="${sc[4]>0?"Superior":"Inferior"}">${sc[4]>0?"↑":"↓"}<span style="display:block;font-size:11px;font-weight:600">${sc[4]>0?"Sup.":"Inf."}</span></div>`;
+    h+=`<div class="row${w?" win":""}"><div>${esc(n)}</div><div class="${sc[0]?"y":""}">${S[g.s]}</div><div class="${sc[1]?"y":""}">${R[g.r]}</div><div class="${sc[2]?"y":""}">${T[g.t]}</div><div class="${sc[3]?"y":""}">${g.p?"Paired":"Single"}</div>${lv}</div>`});
+  for(let i=st.g.length;i<6;i++)h+=`<div class="empty"></div>`;
+  $("rows").innerHTML=h;
+}
+function shareText(){
+  const won=st.g.includes(A.n);
+  const lines=st.g.map(n=>{if(st.hard)return n===A.n?"🟧":"⬛";const sc=score(find(n));return sc.slice(0,4).map(x=>x?"🟧":"⬛").join("")+(sc[4]===0?"🟧":sc[4]>0?"⬆️":"⬇️")});
+  return `Specimen ${mode==="daily"?"No. "+N:"Practice"}${st.hard?" (hard)":""} ${won?st.g.length:"X"}/6\n${lines.join("\n")}\n${mode==="daily"?"Streak: "+stats.streak:"Practice streak: "+stats.streak}`;
+}
+function countdown(){const t=new Date();const m=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1)-t;const h=Math.floor(m/36e5),mi=Math.floor(m%36e5/6e4),s=Math.floor(m%6e4/1e3);return `${h}:${String(mi).padStart(2,"0")}:${String(s).padStart(2,"0")}`}
+let timer;
+function showEnd(){
+  const won=st.g.includes(A.n);const mx=Math.max(1,...stats.dist);
+  const grid=st.g.map(n=>{if(st.hard)return `<div><i class="${n===A.n?"y":""}"></i></div>`;const sc=score(find(n));return `<div>${sc.slice(0,4).map(x=>`<i class="${x?"y":""}"></i>`).join("")}<i class="${sc[4]===0?"y":""}">${sc[4]===0?"":sc[4]>0?"↑":"↓"}</i></div>`}).join("");
+  $("endD").innerHTML=`${st.done?`<h2>${won?["Textbook.","Sharp eye.","Nicely dissected.","Got there.","Close shave.","Phew."][st.g.length-1]:"Specimen escaped."}</h2>
+  <div class="card"><h3>Specimen ${mode==="daily"?"No. "+N:"Practice"}${st.hard?" · Hard":""}</h3><div class="ans">${esc(A.n)} · ${won?st.g.length:"X"}/6</div><div class="grid">${grid}</div></div>`:`<h2>${mode==="daily"?"Daily stats":"Practice stats"}</h2>`}
+  <div class="stats"><div><b>${stats.played}</b><span>Played</span></div><div><b>${stats.played?Math.round(stats.wins/stats.played*100):0}</b><span>Win %</span></div><div><b>${stats.streak}</b><span>${mode==="daily"?"Day streak":"Win streak"}</span></div><div><b>${stats.max}</b><span>Best</span></div></div>
+  <div class="dist">${stats.dist.map((c,i)=>`<div>${i+1}<em class="${st.done&&won&&st.g.length===i+1?"y":""}" style="width:${8+c/mx*80}%">${c}</em></div>`).join("")}</div>
+  ${st.done&&mode==="daily"?`<p>Next daily specimen in <b id="cd">${countdown()}</b></p>`:""}
+  <div class="act">${st.done&&mode==="practice"?`<button id="nx">Next specimen</button>`:""}${st.done?`<button id="cp" class="${mode==="practice"?"sec":""}">Copy result</button>`:""}${st.done&&mode==="daily"&&CONFIG.practice?`<button class="sec" id="kp">Keep practicing</button>`:""}<button class="sec" data-close>Close</button></div>`;
+  $("endO").classList.add("on");
+  const cp=$("cp");if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(shareText());cp.textContent="Copied"}catch(e){cp.textContent="Copy blocked here"}};
+  const nx=$("nx");if(nx)nx.onclick=nextPrac;const kp=$("kp");if(kp)kp.onclick=()=>go("practice");
+  clearInterval(timer);if(st.done&&mode==="daily")timer=setInterval(()=>{const c=$("cd");if(c)c.textContent=countdown()},1000);
+}
+function guess(n){
+  if(st.done||st.g.includes(n)||!find(n))return;
+  $("msg").textContent="";
+  st.g.push(n);
+  if(n===A.n||st.g.length>=6){st.done=true;const won=n===A.n;stats.played++;
+    if(won){stats.wins++;stats.dist[st.g.length-1]++;stats.streak=mode==="daily"?(stats.last===N-1?stats.streak+1:1):stats.streak+1;if(mode==="daily")stats.last=N;stats.max=Math.max(stats.max,stats.streak)}else stats.streak=0;
+    save(SKEY,stats)}
+  save(KEY,st);$("inp").value="";closeSug();render();
+  if(st.done)setTimeout(showEnd,700);
+}
+let sel=0,list=[];
+function closeSug(){$("sug").style.display="none";$("inp").setAttribute("aria-expanded","false")}
+function openSug(){
+  const q=$("inp").value.trim().toLowerCase();
+  list=q?ALL.filter(x=>!st.g.includes(x.n)&&x.n.toLowerCase().split(/[ (]/).some(w=>w.startsWith(q))||x.n.toLowerCase().startsWith(q)).filter(x=>!st.g.includes(x.n)).slice(0,8):[];
+  sel=0;
+  if(!list.length){closeSug();return}
+  $("sug").innerHTML=list.map((x,i)=>`<button type="button" role="option" data-i="${i}" aria-selected="${i===sel}">${esc(x.n)}</button>`).join("");
+  $("sug").style.display="block";$("inp").setAttribute("aria-expanded","true");
+}
+$("inp").addEventListener("input",()=>{$("msg").textContent="";openSug()});
+$("inp").addEventListener("keydown",e=>{
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!list.length)return;e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:-1)+list.length)%list.length;[...$("sug").children].forEach((b,i)=>b.setAttribute("aria-selected",i===sel))}
+  else if(e.key==="Escape")closeSug();
+});
+function submitTyped(){
+  const q=$("inp").value.trim().toLowerCase();
+  if(!q){$("msg").textContent="Type a structure name first.";return}
+  const exact=ALL.find(x=>x.n.toLowerCase()===q);
+  const pick=exact||(list.length&&$("sug").style.display==="block"?list[sel]:null)||(list.length===1?list[0]:null);
+  if(!pick){$("msg").textContent=list.length?"Pick one from the list.":"That structure isn't in today's list. Try another name.";if(list.length)openSug();return}
+  if(st.g.includes(pick.n)){$("msg").textContent="Already guessed "+pick.n+".";return}
+  guess(pick.n);
+}
+$("frm").addEventListener("submit",e=>{e.preventDefault();submitTyped()});
+$("sug").addEventListener("pointerdown",e=>{if(e.target.closest("button"))e.preventDefault()});
+$("sug").addEventListener("click",e=>{const b=e.target.closest("button");if(b){e.preventDefault();guess(list[+b.dataset.i].n)}});
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#frm"))closeSug()});
+$("hard").addEventListener("change",e=>{if(st.g.length){e.target.checked=st.hard;return}st.hard=e.target.checked;save(KEY,st);render()});
+document.querySelectorAll(".modes button").forEach(b=>b.onclick=()=>go(b.dataset.m));
+window.addEventListener("hashchange",()=>{const m=location.hash.slice(1);if((m==="daily"||m==="practice")&&m!==mode)go(m)});
+$("helpB").onclick=()=>$("helpO").classList.add("on");
+$("statB").onclick=showEnd;
+document.addEventListener("click",e=>{if(e.target.matches("[data-close]")||e.target.classList.contains("ov"))e.target.closest(".ov").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".ov.on").forEach(o=>o.classList.remove("on"))});
+const OWN=(()=>{const hh=location.hash.slice(1);if(hh==="owner")save("spec-owner",true);if(hh==="owner-off")save("spec-owner",false);return load("spec-owner",false)})();
+if(OWN)$("ownB").hidden=false;
+function wrap(x,t,maxW){const w=t.split(" "),out=[];let line="";for(const word of w){const tt=line?line+" "+word:word;if(x.measureText(tt).width>maxW&&line){out.push(line);line=word}else line=tt}if(line)out.push(line);return out}
+async function makeStory(n){
+  const a=ANS[((n-1)*7)%30],clue=CLUES[a.n][0];
+  const c=document.createElement("canvas");c.width=1080;c.height=1920;const x=c.getContext("2d");
+  try{await Promise.race([Promise.all(["700 120px 'Barlow Condensed'","600 50px Barlow","700 40px Barlow"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+  const g=x.createRadialGradient(540,760,0,540,760,1300);g.addColorStop(0,"#16294a");g.addColorStop(.65,"#0b162a");g.addColorStop(1,"#0b162a");x.fillStyle=g;x.fillRect(0,0,1080,1920);
+  x.textBaseline="alphabetic";x.font="700 124px 'Barlow Condensed',sans-serif";
+  {const fs=124,base=372,w1=x.measureText("SPEC").width,wi=fs*.3,w2=x.measureText("MEN").width,sx=540-(w1+wi+w2)/2;x.textAlign="left";
+  const gr=x.createLinearGradient(0,base-fs*.72,0,base);gr.addColorStop(0,"#ffffff");gr.addColorStop(.12,"#ffffff");gr.addColorStop(.5,"#8fb2e8");gr.addColorStop(1,"#e2591b");
+  x.fillStyle=gr;x.fillText("SPEC",sx,base);x.fillText("MEN",sx+w1+wi,base);
+  const cx=sx+w1+wi/2,sw=fs*.15,sh=fs*.48;x.beginPath();x.roundRect?x.roundRect(cx-sw/2,base-sh,sw,sh,4):x.rect(cx-sw/2,base-sh,sw,sh);x.fill();
+  const cy=base-fs*.64,r=fs*.13;[[r,"#3f74ba"],[r*.66,"#e2591b"],[r*.44,"#05080f"]].forEach(([rr,c])=>{x.beginPath();x.arc(cx,cy,rr,0,Math.PI*2);x.fillStyle=c;x.fill()});
+  x.beginPath();x.arc(cx-r*.32,cy-r*.34,r*.16,0,Math.PI*2);x.fillStyle="rgba(255,255,255,.85)";x.fill();x.textAlign="center"}
+  x.textAlign="center";x.fillStyle="#9fb0cc";x.font="600 42px Barlow,sans-serif";x.fillText("Daily anatomy puzzle · No. "+n,540,436);
+  x.beginPath();x.arc(540,945,444,0,Math.PI*2);x.fillStyle="#0b162a";x.fill();x.lineWidth=5;x.strokeStyle="#2a3f66";x.stroke();
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="850" height="850">${IRIS}<circle cx="50" cy="50" r="31.5" fill="url(#pg)"/><circle cx="50" cy="50" r="31.5" fill="none" stroke="#000" stroke-width="1.2" opacity=".8"/>${arcSVG(0)}${GLINT}</svg>`;
+  const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+  x.save();x.beginPath();x.arc(540,945,425,0,Math.PI*2);x.clip();x.drawImage(img,115,520,850,850);x.restore();
+  x.font="600 50px Barlow,sans-serif";const lines=wrap(x,clue,470);const lh=62,top=945-(58+lines.length*lh)/2;
+  x.fillStyle="#e2591b";x.font="700 40px Barlow,sans-serif";x.fillText("Clue 1 of 5",540,top+36);
+  x.fillStyle="#fff";x.font="600 50px Barlow,sans-serif";lines.forEach((l,i)=>x.fillText(l,540,top+58+lh*(i+1)-14));
+  {let fs=70;do{x.font=`700 ${fs}px 'Barlow Condensed',sans-serif`;fs-=2}while(x.measureText("Can you name it in 6 guesses?").width>940&&fs>40)}x.fillText("Can you name it in 6 guesses?",540,1490);
+  x.fillStyle="#e2591b";x.font="600 38px Barlow,sans-serif";x.fillText(CONFIG.handle,540,1730);
+  return{c,a};
+}
+let storyURL="",storyBlob=null,DLS=null;
+try{if(window.claude&&typeof window.claude.use==="function")window.claude.use("downloads").then(d=>{DLS=d}).catch(()=>{})}catch(e){}
+async function showStory(n){
+  const d=$("storyD");d.innerHTML=`<h2>Story image</h2><p>Making the image…</p>`;$("storyO").classList.add("on");
+  try{
+    const{c,a}=await makeStory(n);
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));if(storyURL)URL.revokeObjectURL(storyURL);storyBlob=blob;storyURL=URL.createObjectURL(blob);
+    const others=S.filter((_,i)=>i!==a.s);const pick=[0,2,1].map(k=>others[(a.s+k*3)%others.length]);const opts=[S[a.s],...pick].sort();
+    d.innerHTML=`<h2>Story image</h2>
+    <div class="modes" style="margin:0 0 12px"><button data-sd="${N}" aria-pressed="${n===N}">Today (No. ${N})</button><button data-sd="${N+1}" aria-pressed="${n===N+1}">Tomorrow (No. ${N+1})</button></div>
+    <img src="${storyURL}" alt="Story image for specimen number ${n}" style="width:100%;border-radius:12px;display:block">
+    <div class="act" style="margin:12px 0"><a id="dl" href="${storyURL}" download="specimen-story-no-${n}.png" style="flex:1;min-height:48px;border-radius:12px;background:var(--hit);color:#fff;font-weight:600;display:grid;place-items:center;text-decoration:none">Download PNG</a></div>
+    <p style="font-size:14px;color:var(--soft)" id="dlmsg">If Download does nothing, press and hold the image (or right-click it) and save it.</p>
+    <p><b>Quiz sticker idea</b> (doesn't give away the answer):<br>Which system is today's specimen in?<br>${opts.map(o=>esc(o)+(o===S[a.s]?" ✓":"")).join(" · ")}</p>
+    <div class="act"><button class="sec" data-close>Close</button></div>`;
+    d.querySelectorAll("[data-sd]").forEach(b=>b.onclick=()=>showStory(+b.dataset.sd));
+    $("dl").addEventListener("click",ev=>{if(!DLS)return;ev.preventDefault();DLS.save({filename:`specimen-story-no-${n}.png`,data:storyBlob}).then(()=>{$("dlmsg").textContent="Saved."}).catch(er=>{$("dlmsg").textContent=er&&er.code==="declined"?"Save cancelled.":"Saving isn't available here. Press and hold the image (or right-click it) to save it."})});
+  }catch(e){d.innerHTML=`<h2>Story image</h2><p>Couldn't make the image in this browser. Try Chrome or Safari.</p><div class="act"><button class="sec" data-close>Close</button></div>`}
+}
+$("ownB").onclick=()=>showStory(N);
+if(!CONFIG.practice){$("modes").remove();document.querySelectorAll(".pr").forEach(e=>e.remove())}
+{const hm=location.hash.slice(1);if(hm==="owner"||hm==="owner-off"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}setup(hm==="daily"||hm==="practice"?hm:CONFIG.startIn)}
+render();
+if(!load("spec-seen",false)){$("helpO").classList.add("on");save("spec-seen",true)}
+}
+</script>
+</body>
+</html>
