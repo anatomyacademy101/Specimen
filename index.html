@@ -388,7 +388,7 @@ $("sug").addEventListener("click",e=>{const b=e.target.closest("button");if(b){e
 document.addEventListener("pointerdown",e=>{if(!e.target.closest("#frm"))closeSug()});
 $("hard").addEventListener("change",e=>{if(st.g.length){e.target.checked=st.hard;return}st.hard=e.target.checked;save(KEY,st);render()});
 document.querySelectorAll(".modes button").forEach(b=>b.onclick=()=>go(b.dataset.m));
-window.addEventListener("hashchange",()=>{const m=location.hash.slice(1);if((m==="daily"||m==="practice")&&m!==mode)go(m)});
+window.addEventListener("hashchange",()=>{const m=location.hash.slice(1);if(m==="owner"||m==="owner-off"){const on=m==="owner";save("spec-owner",on);$("ownB").hidden=!on;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}return}if((m==="daily"||m==="practice")&&m!==mode)go(m)});
 $("helpB").onclick=()=>$("helpO").classList.add("on");
 $("statB").onclick=showEnd;
 document.addEventListener("click",e=>{if(e.target.matches("[data-close]")||e.target.classList.contains("ov"))e.target.closest(".ov").classList.remove("on")});
