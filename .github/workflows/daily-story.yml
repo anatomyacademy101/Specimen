@@ -1,0 +1,41 @@
+name: Daily Specimen Story
+
+on:
+  schedule:
+    # 11:05 UTC = 5:05 AM Chicago in winter, 6:05 AM in summer. The Story is scheduled for POST_TIME.
+    - cron: "5 11 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only make the image (don't send to Buffer)"
+        type: boolean
+        default: true
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser
+        run: |
+          pip install playwright==1.48.0
+          python -m playwright install --with-deps chromium
+      - name: Make image and schedule Story
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_ID: ${{ vars.BUFFER_CHANNEL_ID }}
+          POST_TIME: ${{ vars.POST_TIME || '07:00' }}
+          POST_TZ: America/Chicago
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+        run: python tools/post_story.py
+      - name: Keep a copy of the image
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: story-image
+          path: out/*.jpg
+          retention-days: 14

@@ -396,7 +396,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelect
 const OWN=(()=>{const hh=location.hash.slice(1);if(hh==="owner")save("spec-owner",true);if(hh==="owner-off")save("spec-owner",false);return load("spec-owner",false)})();
 if(OWN)$("ownB").hidden=false;
 function wrap(x,t,maxW){const w=t.split(" "),out=[];let line="";for(const word of w){const tt=line?line+" "+word:word;if(x.measureText(tt).width>maxW&&line){out.push(line);line=word}else line=tt}if(line)out.push(line);return out}
-async function makeStory(n){
+async function makeStory(n,auto){
   const a=ANS[((n-1)*7)%30],clue=CLUES[a.n][0];
   const c=document.createElement("canvas");c.width=1080;c.height=1920;const x=c.getContext("2d");
   try{await Promise.race([Promise.all(["700 120px 'Barlow Condensed'","600 50px Barlow","700 40px Barlow"].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))])}catch(e){}
@@ -417,7 +417,12 @@ async function makeStory(n){
   x.fillStyle="#e2591b";x.font="700 40px Barlow,sans-serif";x.fillText("Clue 1 of 5",540,top+36);
   x.fillStyle="#fff";x.font="600 50px Barlow,sans-serif";lines.forEach((l,i)=>x.fillText(l,540,top+58+lh*(i+1)-14));
   {let fs=70;do{x.font=`700 ${fs}px 'Barlow Condensed',sans-serif`;fs-=2}while(x.measureText("Can you name it in 6 guesses?").width>940&&fs>40)}x.fillText("Can you name it in 6 guesses?",540,1490);
-  x.fillStyle="#e2591b";x.font="600 38px Barlow,sans-serif";x.fillText(CONFIG.handle,540,1730);
+  if(auto){
+    const label="Play free · link in bio";x.font="700 54px 'Barlow Condensed',sans-serif";const pw=x.measureText(label).width+96,px=540-pw/2,py=1560,ph=96;
+    x.beginPath();x.roundRect?x.roundRect(px,py,pw,ph,48):x.rect(px,py,pw,ph);x.fillStyle="#e2591b";x.fill();
+    x.fillStyle="#fff";x.fillText(label,540,py+66);
+    x.fillStyle="#9fb0cc";x.font="600 38px Barlow,sans-serif";x.fillText(CONFIG.handle,540,1730);
+  }else{x.fillStyle="#e2591b";x.font="600 38px Barlow,sans-serif";x.fillText(CONFIG.handle,540,1730)}
   return{c,a};
 }
 let storyURL="",storyBlob=null,DLS=null;
@@ -440,6 +445,7 @@ async function showStory(n){
   }catch(e){d.innerHTML=`<h2>Story image</h2><p>Couldn't make the image in this browser. Try Chrome or Safari.</p><div class="act"><button class="sec" data-close>Close</button></div>`}
 }
 $("ownB").onclick=()=>showStory(N);
+window.__specimenStory=async(n)=>{const{c,a}=await makeStory(n,true);return{jpeg:c.toDataURL("image/jpeg",.92),answer:a.n}};
 if(!CONFIG.practice){$("modes").remove();document.querySelectorAll(".pr").forEach(e=>e.remove())}
 {const hm=location.hash.slice(1);if(hm==="owner"||hm==="owner-off"){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}setup(hm==="daily"||hm==="practice"?hm:CONFIG.startIn)}
 render();
